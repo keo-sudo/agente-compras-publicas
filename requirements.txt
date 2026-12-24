@@ -1,0 +1,7 @@
+duckdb
+google-genai
+python-dotenv
+python-telegram-bot[webhooks]
+requests
+sqlglot
+pytest
