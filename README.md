@@ -1,16 +1,37 @@
 # Agente de compras públicas
 
 [![CI](https://github.com/keo-sudo/agente-compras-publicas/actions/workflows/ci.yml/badge.svg)](https://github.com/keo-sudo/agente-compras-publicas/actions/workflows/ci.yml)
+[![Telegram](https://img.shields.io/badge/Telegram-probar%20el%20bot-26A5E4)](https://t.me/compras_publicas_peru_bot)
 
 Bot de Telegram que responde preguntas en español sobre las compras públicas del Perú. Convierte cada pregunta en una consulta SQL, la revisa, la ejecuta y responde con el resultado.
 
 Usa los datos de [¿Quién le vende al Estado?](https://github.com/keo-sudo/quien-le-vende-al-estado): más de 124,000 adjudicaciones del SEACE desde enero de 2025.
 
-> **Pregunta:** ¿Qué entidades de Puno tienen más adjudicaciones de riesgo alto?
->
-> **Respuesta:** La entidad con más adjudicaciones de riesgo alto es el Gobierno Regional de Puno, sede central, con 32. Son señales para revisar, no acusaciones.
+**[Probar el bot en Telegram](https://t.me/compras_publicas_peru_bot)**
 
-Cada respuesta trae un botón para ver la consulta SQL usada, así cualquiera puede comprobarla.
+<img src="docs/img/qr.png" alt="Código QR del bot en Telegram" width="160">
+
+Está en un servidor gratuito que se duerme si nadie lo usa: la primera respuesta puede tardar alrededor de un minuto.
+
+## Ejemplo
+
+> **¿Qué empresa ganó más obras en Cusco en 2026?**
+>
+> La empresa que ganó más obras en Cusco en 2026, según la cantidad de adjudicaciones, fue DHL YENIFER E.I.R.L., con un empate en cantidad junto a otros proveedores.
+>
+> 1. DHL YENIFER E.I.R.L.: 2 obras adjudicadas por S/ 5.8 millones
+> 2. GRUPO MENASGO E.I.R.L.: 2 obras adjudicadas por S/ 4.9 millones
+> 3. ...
+
+El botón "Ver consulta" muestra el SQL usado, así cualquiera puede comprobar la respuesta:
+
+```sql
+SELECT proveedor_id, proveedor, tipo_proveedor, COUNT(*) AS cantidad, SUM(monto_adjudicado) AS monto
+FROM adjudicaciones
+WHERE categoria = 'obras' AND departamento = 'CUSCO' AND year(fecha_adjudicacion) = 2026
+GROUP BY proveedor_id, proveedor, tipo_proveedor
+ORDER BY cantidad DESC, monto DESC LIMIT 10
+```
 
 ## Cómo funciona
 
@@ -47,7 +68,13 @@ El plan gratis de Gemini a veces se satura. Si un modelo no contesta en 6 segund
 
 `evaluar.py` hace 18 preguntas y compara el resultado con consultas escritas a mano. Incluye preguntas que el bot debe rechazar, como borrar datos o predecir elecciones.
 
+**Último resultado: 18 de 18** con gemini-3.5-flash-lite (24/12/2026). La primera medición, con 13 preguntas, dio 12 de 13. Es una muestra pequeña: sirve para detectar si un cambio empeora el bot, no garantiza que siempre acierte.
+
 Aparte, las pruebas con pytest revisan el validador, los límites y el cambio de modelo, sin internet ni claves.
+
+## Publicación
+
+El bot corre en Render con el `Dockerfile` del repositorio. Ahí Telegram le envía los mensajes por webhook; en una laptop funciona por consulta periódica, sin configurar nada. No uses el mismo bot en los dos lados a la vez: al encenderlo en la laptop se desconecta el de Render.
 
 ## Cómo ejecutarlo
 
