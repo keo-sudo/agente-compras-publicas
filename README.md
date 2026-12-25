@@ -5,7 +5,7 @@
 
 Bot de Telegram que responde preguntas en español sobre las compras públicas del Perú. Convierte cada pregunta en una consulta SQL, la revisa, la ejecuta y responde con el resultado.
 
-Usa los datos de [¿Quién le vende al Estado?](https://github.com/keo-sudo/quien-le-vende-al-estado): más de 124,000 adjudicaciones del SEACE desde enero de 2025.
+Usa los datos de [¿Quién le vende al Estado?](https://github.com/keo-sudo/quien-le-vende-al-estado): más de 120,000 adjudicaciones del SEACE desde enero de 2025.
 
 **[Probar el bot en Telegram](https://t.me/compras_publicas_peru_bot)**
 
@@ -102,7 +102,7 @@ python -m pytest -q      # pruebas
 
 - La IA puede interpretar mal una pregunta ambigua. Por eso se muestra la consulta.
 - Los montos son adjudicados, no pagados, y los de otras monedas se convierten a soles con un solo tipo de cambio.
-- Una misma obra convocada varias veces puede contarse más de una vez.
+- Las compras convocadas otra vez se cuentan una sola vez, pero alguna puede escaparse si cambió la descripción.
 - El riesgo es un puntaje para priorizar revisiones, no prueba de irregularidades.
 
 ## Autor

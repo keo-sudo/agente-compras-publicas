@@ -24,7 +24,7 @@ Un consorcio es la unión de varias empresas para un proceso. En los datos tiene
 Los montos en dólares, euros u otra moneda (cerca del 2% de las adjudicaciones) se convierten a soles con un solo tipo de cambio, del 22/12/2026, y no con el de cada fecha.
 
 # Límites conocidos
-- Una misma obra convocada varias veces puede contarse más de una vez.
+- Cuando una compra se convoca de nuevo, se cuenta solo la última adjudicación si la anterior no tiene contrato. Alguna repetida puede escaparse si cambió la descripción.
 - El departamento es el de la entidad compradora, no el lugar donde se ejecuta la obra. Por eso Lima concentra lo que compran los ministerios.
 - El bot usa inteligencia artificial para armar la consulta y puede interpretar mal una pregunta. El botón "Ver consulta" permite comprobarla.
 
