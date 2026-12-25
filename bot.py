@@ -41,7 +41,7 @@ La IA puede equivocarse: revisa la consulta con el botón "Ver consulta". Las al
 
 No escribas datos personales: tu pregunta se envía a Gemini, de Google.
 
-Dashboard: https://compras-publicas-peru.streamlit.app"""
+Dashboard: https://keo-sudo.github.io/quien-le-vende-al-estado/"""
 
 
 class Limite:
