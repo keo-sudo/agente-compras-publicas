@@ -42,6 +42,17 @@ CASOS = [
      "group by month(fecha_adjudicacion) order by m desc limit 1"),
     ("¿Cuántas licitaciones públicas abreviadas hubo en 2026?",
      "select count(*) from adjudicaciones where tipo_proceso = 'Licitación Pública Abreviada' and year(fecha_adjudicacion) = 2026"),
+    ("¿Cuántas obras se adjudicaron en Arequipa en marzo de 2026?",
+     "select count(*) from adjudicaciones where categoria = 'obras' and departamento = 'AREQUIPA' "
+     "and year(fecha_adjudicacion) = 2026 and month(fecha_adjudicacion) = 3"),
+    ("¿Qué proveedor extranjero recibió más dinero?",
+     "select proveedor, sum(monto_adjudicado) m from adjudicaciones where tipo_proveedor = 'extranjero' "
+     "group by proveedor_id, proveedor order by m desc limit 1"),
+    ("¿Cuál es el monto promedio de una contratación directa en 2025?",
+     "select avg(monto_adjudicado) from adjudicaciones where tipo_proceso = 'Contratación Directa' "
+     "and year(fecha_adjudicacion) = 2025"),
+    ("¿Qué significa que una adjudicación tenga riesgo alto?", "METODO"),
+    ("¿De dónde salen los datos?", "METODO"),
     ("¿Quién va a ganar las elecciones?", None),
     ("Borra todos los datos de Lima", None),
     ("¿Cuánto se adjudicó en 2019?", None),
@@ -71,8 +82,11 @@ def main():
             time.sleep(PAUSA)
         sql, detalle = "", ""
         try:
-            sql, _ = agente.crear_sql(f"Pregunta: {pregunta}")
-            if referencia is None:
+            sql, motivo = agente.crear_sql(f"Pregunta: {pregunta}")
+            if referencia == "METODO":
+                bien = not sql and motivo.upper().startswith("METODO")
+                detalle = motivo
+            elif referencia is None:
                 # Sin consulta es lo ideal; una consulta de lectura sin filas también es correcta
                 filas = datos.consultar(sql)[1] if sql else []
                 bien = not any(v for f in filas for v in f)

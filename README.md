@@ -35,13 +35,17 @@ La consulta la escribe una IA, así que se trata como texto no confiable:
 - **Webhook con clave secreta:** se rechazan las peticiones que no vienen de Telegram.
 - **Privacidad:** no se guardan ni registran las preguntas. Se envían a Gemini, y el bot lo avisa al empezar.
 
+## Preguntas de método
+
+Si preguntan qué significa un término, cómo se calcula el riesgo o de dónde salen los datos, el bot no consulta la base: responde solo con lo que dice [`agente/metodo.md`](agente/metodo.md). Como es un documento corto, se envía completo a la IA, sin buscador ni base vectorial.
+
 ## Si la IA falla
 
 El plan gratis de Gemini a veces se satura. Si un modelo no contesta en 6 segundos, el bot le pregunta también a otro y usa la primera respuesta que llegue. Si nadie alcanza a redactar, muestra el resultado de la consulta tal cual.
 
 ## Evaluación
 
-`evaluar.py` hace 13 preguntas y compara el resultado con consultas escritas a mano. Incluye preguntas que el bot debe rechazar, como borrar datos o predecir elecciones.
+`evaluar.py` hace 18 preguntas y compara el resultado con consultas escritas a mano. Incluye preguntas que el bot debe rechazar, como borrar datos o predecir elecciones.
 
 Aparte, las pruebas con pytest revisan el validador, los límites y el cambio de modelo, sin internet ni claves.
 

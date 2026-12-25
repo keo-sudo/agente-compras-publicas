@@ -35,6 +35,7 @@ Prueba con:
 • ¿Qué empresa ganó más obras en Cusco en 2026?
 • ¿Cuánto se adjudicó en servicios en 2025?
 • ¿Qué entidades de Puno tienen más adjudicaciones de riesgo alto?
+• ¿Qué significa riesgo alto?
 
 La IA puede equivocarse: revisa la consulta con el botón "Ver consulta". Las alertas de riesgo son señales para revisar, no acusaciones.
 

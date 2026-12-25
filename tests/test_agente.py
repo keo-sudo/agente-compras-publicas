@@ -8,7 +8,7 @@ import pytest
 from google.genai import errors
 
 from agente.datos import MAX_FILAS, ConsultaInvalida, Datos, validar
-from agente.ia import Agente
+from agente.ia import INSTRUCCIONES_METODO, Agente
 
 
 @pytest.fixture(scope="module")
@@ -161,3 +161,10 @@ def test_muestra_el_resultado_si_falla_la_redaccion(datos):
 def test_acepta_json_dentro_de_un_bloque(datos):
     ia = IASimulada('```json\n{"sql": "select count(*) as n\nfrom adjudicaciones", "motivo": ""}\n```', "Son 90")
     assert Agente(datos, ia).responder("¿Cuántas hay?").texto == "Son 90"
+
+
+def test_pregunta_de_metodo_usa_el_documento(datos):
+    ia = IASimulada({"sql": "", "motivo": "METODO"}, "Es una señal para revisar.")
+    r = Agente(datos, ia).responder("¿Qué significa riesgo alto?")
+    assert r.texto == "Es una señal para revisar." and r.sql == ""
+    assert "60 puntos" in INSTRUCCIONES_METODO
