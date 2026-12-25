@@ -3,11 +3,11 @@
 [![CI](https://github.com/keo-sudo/agente-compras-publicas/actions/workflows/ci.yml/badge.svg)](https://github.com/keo-sudo/agente-compras-publicas/actions/workflows/ci.yml)
 [![Telegram](https://img.shields.io/badge/Telegram-probar%20el%20bot-26A5E4)](https://t.me/compras_publicas_peru_bot)
 
-Bot de Telegram que responde preguntas en español sobre las compras públicas del Perú. Convierte cada pregunta en una consulta SQL, la revisa, la ejecuta y responde con el resultado.
+Agente de IA que responde preguntas en español sobre las compras públicas del Perú, por Telegram o en el [chat de la página web](https://keo-sudo.github.io/quien-le-vende-al-estado/). Convierte cada pregunta en una consulta SQL, la revisa, la ejecuta y responde con el resultado.
 
 Usa los datos de [¿Quién le vende al Estado?](https://github.com/keo-sudo/quien-le-vende-al-estado): más de 120,000 adjudicaciones del SEACE desde enero de 2025.
 
-**[Probar el bot en Telegram](https://t.me/compras_publicas_peru_bot)**
+**[Probarlo en la página web](https://keo-sudo.github.io/quien-le-vende-al-estado/)** (robot de la esquina) · **[Probarlo en Telegram](https://t.me/compras_publicas_peru_bot)**
 
 <img src="docs/img/qr.png" alt="Código QR del bot en Telegram" width="160">
 
@@ -37,7 +37,7 @@ ORDER BY cantidad DESC, monto DESC LIMIT 10
 
 ```mermaid
 flowchart LR
-    U[Pregunta en Telegram] --> G1[Gemini<br/>pregunta a SQL]
+    U[Pregunta en Telegram<br/>o en la página web] --> G1[Gemini<br/>pregunta a SQL]
     G1 --> V{Validador<br/>solo lectura}
     V -- rechazada: un reintento --> G1
     V -- aprobada --> D[(DuckDB<br/>datos en Parquet)]
@@ -52,9 +52,10 @@ La consulta la escribe una IA, así que se trata como texto no confiable:
 - **Validador:** analiza el SQL y solo acepta un `SELECT` sobre la tabla `adjudicaciones`.
 - **Base aislada:** DuckDB queda sin acceso a archivos ni internet, y ese ajuste no se puede revertir.
 - **Límites:** 10 segundos por consulta, 50 filas, 512 MB de memoria.
-- **Cupo por persona:** 5 preguntas por minuto y 40 al día.
+- **Cupo por persona:** 5 preguntas por minuto y 40 al día. El chat web tiene además un tope de 150 al día entre todos.
+- **Chat web:** solo acepta peticiones que vienen de la página del proyecto. La clave de Gemini nunca llega al navegador.
 - **Webhook con clave secreta:** se rechazan las peticiones que no vienen de Telegram.
-- **Privacidad:** no se guardan ni registran las preguntas. Se envían a Gemini, y el bot lo avisa al empezar.
+- **Privacidad:** no se guardan ni registran las preguntas. Se envían a Gemini, y se avisa al empezar.
 
 ## Preguntas de método
 
@@ -74,7 +75,7 @@ Aparte, las pruebas con pytest revisan el validador, los límites y el cambio de
 
 ## Publicación
 
-El bot corre en Render con el `Dockerfile` del repositorio. Ahí Telegram le envía los mensajes por webhook; en una laptop funciona por consulta periódica, sin configurar nada. No uses el mismo bot en los dos lados a la vez: al encenderlo en la laptop se desconecta el de Render.
+El bot corre en Render con el `Dockerfile` del repositorio. Ahí Telegram le envía los mensajes por webhook y la página web usa `/chat` (`agente/web.py`); en una laptop funciona por consulta periódica, sin configurar nada. No uses el mismo bot en los dos lados a la vez: al encenderlo en la laptop se desconecta el de Render.
 
 ## Cómo ejecutarlo
 

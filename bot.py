@@ -2,15 +2,20 @@
 
 En la laptop pregunta a Telegram si hay mensajes (polling). En Render, donde existe
 RENDER_EXTERNAL_URL, Telegram le envía los mensajes (webhook) y lo despierta si está dormido.
+Ese mismo servidor atiende el chat de la página web (agente/web.py).
 """
 import asyncio
 import hashlib
+import hmac
+import json
 import logging
 import os
+import signal
 import sys
 import time
 from collections import defaultdict, deque
 
+import tornado.web
 from dotenv import load_dotenv
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.constants import ChatAction
@@ -18,6 +23,7 @@ from telegram.ext import Application, CallbackQueryHandler, CommandHandler, Cont
 
 from agente.datos import HORAS_VIGENCIA, Datos, descargar
 from agente.ia import Agente, explicar_error
+from agente.web import MAX_POR_DIA_WEB, rutas
 
 logging.basicConfig(format="%(asctime)s %(levelname)s %(message)s", level=logging.INFO)
 for nombre in ("httpx", "httpx2", "google_genai", "telegram", "tornado.access"):
@@ -68,6 +74,7 @@ class Bot:
     def __init__(self, agente):
         self.agente = agente
         self.limite = Limite()
+        self.limite_web = Limite(por_minuto=MAX_POR_DIA_WEB, por_dia=MAX_POR_DIA_WEB)
         self.cupo = asyncio.Semaphore(MAX_SIMULTANEAS)
         self.cargado = time.time()
 
@@ -86,18 +93,22 @@ class Bot:
         except Exception as e:
             log.warning("No se pudieron actualizar los datos: %s", type(e).__name__)
 
+    async def consultar(self, texto):
+        inicio = time.time()
+        async with self.cupo:
+            await self.refrescar()
+            r = await asyncio.to_thread(self.agente.responder, texto)
+        log.info("Respondida en %.0f s", time.time() - inicio)
+        return r
+
     async def pregunta(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         aviso = self.limite.revisar(update.effective_user.id)
         if aviso:
             await update.message.reply_text(aviso)
             return
         escribiendo = asyncio.create_task(self._escribiendo(context, update.effective_chat.id))
-        inicio = time.time()
         try:
-            async with self.cupo:
-                await self.refrescar()
-                r = await asyncio.to_thread(self.agente.responder, update.message.text)
-            log.info("Respondida en %.0f s", time.time() - inicio)
+            r = await self.consultar(update.message.text)
         except Exception as e:
             log.warning("Fallo: %s %s", type(e).__name__, getattr(e, "code", ""))
             await update.message.reply_text(explicar_error(e))
@@ -132,8 +143,7 @@ async def error(update, context: ContextTypes.DEFAULT_TYPE):
     log.warning("Error de Telegram: %s", type(context.error).__name__)
 
 
-def crear(token, agente):
-    bot = Bot(agente)
+def crear(token, bot):
     app = Application.builder().token(token).concurrent_updates(True).build()
     privado = filters.ChatType.PRIVATE
     app.add_handler(CommandHandler(["start", "ayuda", "help"], bot.inicio, filters=privado))
@@ -141,6 +151,36 @@ def crear(token, agente):
     app.add_handler(CallbackQueryHandler(bot.ver_consulta, pattern="^sql$"))
     app.add_error_handler(error)
     return app
+
+
+class Telegram(tornado.web.RequestHandler):
+    """Recibe los mensajes que envía Telegram y los pasa al bot."""
+
+    def initialize(self, app, secreto):
+        self.app, self.secreto = app, secreto
+
+    async def post(self):
+        # Telegram repite la clave en cada envío: sin ella, se rechaza la petición
+        clave = self.request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+        if not hmac.compare_digest(clave.encode(), self.secreto.encode()):
+            raise tornado.web.HTTPError(403)
+        update = Update.de_json(json.loads(self.request.body), self.app.bot)
+        await self.app.update_queue.put(update)
+
+
+async def servir(app, bot, url, puerto, secreto, tipos):
+    fin = asyncio.Event()
+    for senal in (signal.SIGTERM, signal.SIGINT):
+        asyncio.get_running_loop().add_signal_handler(senal, fin.set)
+    async with app:
+        await app.start()
+        sitio = tornado.web.Application([(r"/telegram", Telegram, {"app": app, "secreto": secreto}), *rutas(bot)])
+        servidor = sitio.listen(puerto, "0.0.0.0", max_buffer_size=1_000_000)
+        await app.bot.set_webhook(f"{url}/telegram", secret_token=secreto, allowed_updates=tipos)
+        log.info("Servidor listo")
+        await fin.wait()
+        servidor.stop()
+        await app.stop()
 
 
 def main():
@@ -153,15 +193,14 @@ def main():
     agente = Agente(Datos())
     log.info("Bot encendido con datos al %s. Ctrl+C para detenerlo.", agente.datos.fecha)
     token = os.environ["TELEGRAM_TOKEN"].strip()
-    app, tipos = crear(token, agente), ["message", "callback_query"]
+    bot, tipos = Bot(agente), ["message", "callback_query"]
+    app = crear(token, bot)
     url = os.getenv("RENDER_EXTERNAL_URL")
     if not url:
         app.run_polling(allowed_updates=tipos)
         return
-    # Telegram repite esta clave en cada envío: sin ella, el bot rechaza la petición
     secreto = hashlib.sha256(f"webhook:{token}".encode()).hexdigest()
-    app.run_webhook(listen="0.0.0.0", port=int(os.getenv("PORT", "10000")), url_path="telegram",
-                    webhook_url=f"{url}/telegram", secret_token=secreto, allowed_updates=tipos)
+    asyncio.run(servir(app, bot, url, int(os.getenv("PORT", "10000")), secreto, tipos))
 
 
 if __name__ == "__main__":

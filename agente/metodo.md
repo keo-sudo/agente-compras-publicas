@@ -28,5 +28,8 @@ Los montos en dólares, euros u otra moneda (cerca del 2% de las adjudicaciones)
 - El departamento es el de la entidad compradora, no el lugar donde se ejecuta la obra. Por eso Lima concentra lo que compran los ministerios.
 - El bot usa inteligencia artificial para armar la consulta y puede interpretar mal una pregunta. El botón "Ver consulta" permite comprobarla.
 
+# Dónde se usa
+En Telegram (@compras_publicas_peru_bot) y en el chat de la página https://keo-sudo.github.io/quien-le-vende-al-estado/. Las preguntas no se guardan, pero se envían a Gemini, de Google. Cada pregunta se responde por separado, sin recordar las anteriores.
+
 # Quién lo hizo
 Renzo Zavala Trejo, como proyecto de portafolio. Código: https://github.com/keo-sudo/agente-compras-publicas y https://github.com/keo-sudo/quien-le-vende-al-estado
